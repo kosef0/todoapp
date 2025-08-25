@@ -1,0 +1,295 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Todo Listesi - TodoApp{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <!-- Header Section -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="display-6 fw-bold text-primary">
+                <i class="fas fa-list-check me-2"></i>
+                Görev Listesi
+            </h1>
+            <button class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#addTodoModal">
+                <i class="fas fa-plus me-2"></i>
+                Yeni Görev
+            </button>
+        </div>
+
+        <!-- Filter and Sort Section -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <h6 class="card-title mb-3">
+                            <i class="fas fa-filter me-2"></i>
+                            Filtrele
+                        </h6>
+                        <div class="btn-group" role="group">
+                            <a href="?filter=all&sort={{ sort_by }}" 
+                               class="btn {% if filter_type == 'all' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                                <i class="fas fa-list me-1"></i>
+                                Tümü
+                            </a>
+                            <a href="?filter=pending&sort={{ sort_by }}" 
+                               class="btn {% if filter_type == 'pending' %}btn-warning{% else %}btn-outline-warning{% endif %}">
+                                <i class="fas fa-clock me-1"></i>
+                                Bekleyen
+                            </a>
+                            <a href="?filter=completed&sort={{ sort_by }}" 
+                               class="btn {% if filter_type == 'completed' %}btn-success{% else %}btn-outline-success{% endif %}">
+                                <i class="fas fa-check me-1"></i>
+                                Tamamlanan
+                            </a>
+                            <a href="?filter=overdue&sort={{ sort_by }}" 
+                               class="btn {% if filter_type == 'overdue' %}btn-danger{% else %}btn-outline-danger{% endif %}">
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                Süresi Geçen
+                            </a>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="card-title mb-3">
+                            <i class="fas fa-sort me-2"></i>
+                            Sırala
+                        </h6>
+                        <div class="btn-group" role="group">
+                            <a href="?filter={{ filter_type }}&sort=created_at" 
+                               class="btn {% if sort_by == 'created_at' %}btn-info{% else %}btn-outline-info{% endif %}">
+                                <i class="fas fa-calendar me-1"></i>
+                                Tarih
+                            </a>
+                            <a href="?filter={{ filter_type }}&sort=priority" 
+                               class="btn {% if sort_by == 'priority' %}btn-info{% else %}btn-outline-info{% endif %}">
+                                <i class="fas fa-star me-1"></i>
+                                Öncelik
+                            </a>
+                            <a href="?filter={{ filter_type }}&sort=due_date" 
+                               class="btn {% if sort_by == 'due_date' %}btn-info{% else %}btn-outline-info{% endif %}">
+                                <i class="fas fa-hourglass me-1"></i>
+                                Bitiş Tarihi
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                {% if todos|length > 0 %}
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <button id="clearCompleted" class="btn btn-outline-danger">
+                            <i class="fas fa-trash me-2"></i>
+                            Tamamlananları Temizle
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Todo List -->
+        {% if todos %}
+            <div class="row" id="todoContainer">
+                {% for todo in todos %}
+                <div class="col-12 mb-3" data-todo-id="{{ todo.id }}">
+                    <div class="card shadow-sm todo-card {% if todo.completed %}completed{% endif %} {% if todo.is_overdue %}overdue{% endif %}">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-md-1 text-center">
+                                    <div class="form-check">
+                                        <input class="form-check-input todo-checkbox" 
+                                               type="checkbox" 
+                                               data-todo-id="{{ todo.id }}" 
+                                               {% if todo.completed %}checked{% endif %}>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <h5 class="card-title mb-1 {% if todo.completed %}text-decoration-line-through text-muted{% endif %}">
+                                        {{ todo.title }}
+                                    </h5>
+                                    {% if todo.description %}
+                                        <p class="card-text text-muted small mb-1">{{ todo.description }}</p>
+                                    {% endif %}
+                                    <small class="text-muted">
+                                        <i class="fas fa-calendar me-1"></i>
+                                        {{ todo.created_at|date:"d M Y H:i" }}
+                                    </small>
+                                </div>
+                                <div class="col-md-2 text-center">
+                                    <span class="badge 
+                                        {% if todo.priority == 'high' %}bg-danger
+                                        {% elif todo.priority == 'medium' %}bg-warning
+                                        {% else %}bg-success{% endif %}">
+                                        {% if todo.priority == 'high' %}
+                                            <i class="fas fa-arrow-up me-1"></i>Yüksek
+                                        {% elif todo.priority == 'medium' %}
+                                            <i class="fas fa-minus me-1"></i>Orta
+                                        {% else %}
+                                            <i class="fas fa-arrow-down me-1"></i>Düşük
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <div class="col-md-2 text-center">
+                                    {% if todo.due_date %}
+                                        <small class="{% if todo.is_overdue %}text-danger{% else %}text-info{% endif %}">
+                                            <i class="fas fa-clock me-1"></i>
+                                            {{ todo.due_date|date:"d M Y" }}
+                                        </small>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-1 text-end">
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary" 
+                                                data-bs-toggle="dropdown">
+                                            <i class="fas fa-ellipsis-v"></i>
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li>
+                                                <a class="dropdown-item edit-todo" 
+                                                   href="#" 
+                                                   data-todo-id="{{ todo.id }}"
+                                                   data-bs-toggle="modal" 
+                                                   data-bs-target="#editTodoModal">
+                                                    <i class="fas fa-edit me-2"></i>Düzenle
+                                                </a>
+                                            </li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <a class="dropdown-item text-danger delete-todo" 
+                                                   href="#" 
+                                                   data-todo-id="{{ todo.id }}">
+                                                    <i class="fas fa-trash me-2"></i>Sil
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <div class="mb-4">
+                    <i class="fas fa-clipboard-list text-muted" style="font-size: 5rem;"></i>
+                </div>
+                <h3 class="text-muted mb-3">Henüz görev bulunmuyor</h3>
+                <p class="text-muted mb-4">İlk görevinizi ekleyerek başlayın!</p>
+                <button class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#addTodoModal">
+                    <i class="fas fa-plus me-2"></i>
+                    İlk Görevimi Ekle
+                </button>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Add Todo Modal -->
+<div class="modal fade" id="addTodoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-plus me-2"></i>
+                    Yeni Görev Ekle
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{% url 'add_todo' %}" method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="title" class="form-label fw-bold">Başlık *</label>
+                        <input type="text" class="form-control" id="title" name="title" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label fw-bold">Açıklama</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="priority" class="form-label fw-bold">Öncelik</label>
+                                <select class="form-select" id="priority" name="priority">
+                                    <option value="low">Düşük</option>
+                                    <option value="medium" selected>Orta</option>
+                                    <option value="high">Yüksek</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="due_date" class="form-label fw-bold">Bitiş Tarihi</label>
+                                <input type="datetime-local" class="form-control" id="due_date" name="due_date">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>
+                        Kaydet
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Todo Modal -->
+<div class="modal fade" id="editTodoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title">
+                    <i class="fas fa-edit me-2"></i>
+                    Görevi Düzenle
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editTodoForm" method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="editTitle" class="form-label fw-bold">Başlık *</label>
+                        <input type="text" class="form-control" id="editTitle" name="title" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editDescription" class="form-label fw-bold">Açıklama</label>
+                        <textarea class="form-control" id="editDescription" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="editPriority" class="form-label fw-bold">Öncelik</label>
+                                <select class="form-select" id="editPriority" name="priority">
+                                    <option value="low">Düşük</option>
+                                    <option value="medium">Orta</option>
+                                    <option value="high">Yüksek</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="editDueDate" class="form-label fw-bold">Bitiş Tarihi</label>
+                                <input type="datetime-local" class="form-control" id="editDueDate" name="due_date">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-save me-2"></i>
+                        Güncelle
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
